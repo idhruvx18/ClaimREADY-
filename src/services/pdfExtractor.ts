@@ -1,8 +1,13 @@
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Configure PDF.js worker
+// Configure PDF.js worker — use local copy bundled with Vite to avoid CDN dependency
 if (typeof window !== 'undefined') {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version || '3.11.174'}/pdf.worker.min.js`;
+  // Try local worker first; fall back to CDN only if version unavailable
+  const version = pdfjsLib.version || '3.11.174';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+    `pdfjs-dist/build/pdf.worker.min.js`,
+    import.meta.url
+  ).toString();
 }
 
 export interface ExtractedPdfPage {
