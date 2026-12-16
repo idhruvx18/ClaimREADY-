@@ -19,15 +19,15 @@ export const en = {
   hero: {
     badge: "MICRO-INSURANCE EMPOWERMENT",
     title: "Health Claims Made Simple for Gig Workers & Families",
-    subtitle: "Do not let complicated policy terms or disorganized hospital bills delay your reimbursement. CLAIM MATE analyzes your policy, checks medical records, and prepares a verified claim package in minutes.",
+    subtitle: "Do not let complicated policy terms or disorganized hospital bills delay your reimbursement. CLAIM MATE analyzes your policy, checks medical records, and prepares a structured claim preparation report in minutes.",
     startBtn: "Prepare My Claim Now",
     demoBtn: "Try Live Demo (Ravi Kumar)",
-    stat1: "100% Private",
-    stat1Label: "Documents stay on your device",
+    stat1: "Offline-first",
+    stat1Label: "OCR & extraction run on your device",
     stat2: "4 Vernacular Languages",
     stat2Label: "English, Hindi, Punjabi, Bengali",
-    stat3: "Explainable AI",
-    stat3Label: "Every finding links to exact document clause"
+    stat3: "Source-linked findings",
+    stat3Label: "Every finding cites the exact document clause"
   },
   problemSection: {
     tag: "THE CHALLENGE",
