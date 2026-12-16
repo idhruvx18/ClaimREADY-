@@ -30,10 +30,18 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const welcomeText =
-    currentLang === 'hi' ? 'नमस्ते! मैं आपका CLAIM MATE सहायक हूँ। पॉलिसी शर्तों, बिलों या गायब दस्तावेजों के बारे में पूछें।'
-    : currentLang === 'pa' ? 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡਾ CLAIM MATE ਸਹਾਇਕ ਹਾਂ।'
-    : currentLang === 'bn' ? 'নমস্কার! আমি আপনার CLAIM MATE সহকারী।'
-    : 'Hello! I am your CLAIM MATE assistant. I can answer questions about your policy clauses, hospital bills, date inconsistencies, or missing documents — strictly grounded in your uploaded records.';
+    !policy
+      ? currentLang === 'hi'
+        ? 'कृपया पहले अपनी पॉलिसी और मेडिकल दस्तावेज़ अपलोड करें। उसके बाद मैं आपके दस्तावेज़ों के आधार पर सवालों के जवाब दे सकता हूँ।'
+        : currentLang === 'pa'
+        ? 'ਕਿਰਪਾ ਕਰਕੇ ਪਹਿਲਾਂ ਆਪਣੀ ਪਾਲਿਸੀ ਅਤੇ ਮੈਡੀਕਲ ਦਸਤਾਵੇਜ਼ ਅਪਲੋਡ ਕਰੋ। ਫਿਰ ਮੈਂ ਤੁਹਾਡੇ ਦਸਤਾਵੇਜ਼ਾਂ ਦੇ ਆਧਾਰ ਤੇ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹਾਂ।'
+        : currentLang === 'bn'
+        ? 'অনুগ্রহ করে প্রথমে আপনার পলিসি এবং মেডিকেল নথি আপলোড করুন। তারপর আমি আপনার নথির ভিত্তিতে প্রশ্নের উত্তর দিতে পারব।'
+        : 'Please upload your policy and medical documents first. Once uploaded, I can answer questions strictly grounded in your records.'
+      : currentLang === 'hi' ? 'नमस्ते! मैं आपका CLAIM MATE सहायक हूँ। पॉलिसी शर्तों, बिलों या गायब दस्तावेजों के बारे में पूछें।'
+      : currentLang === 'pa' ? 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡਾ CLAIM MATE ਸਹਾਇਕ ਹਾਂ।'
+      : currentLang === 'bn' ? 'নমস্কার! আমি আপনার CLAIM MATE সহকারী।'
+      : 'Hello! I am your CLAIM MATE assistant. I can answer questions about your policy clauses, hospital bills, date inconsistencies, or missing documents — strictly grounded in your uploaded records.';
 
   const initialWelcome: AssistantMessage = {
     id: 'welcome',
