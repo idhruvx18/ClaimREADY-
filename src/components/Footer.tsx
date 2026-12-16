@@ -34,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({ currentLang, onOpenPrivacy, onNa
               <Shield className="w-5 h-5" style={{ color: '#191A23' }} />
             </div>
             <span className="font-black text-lg tracking-tight" style={{ color: '#fff' }}>
-              CLAIM<span style={{ color: '#B9FF66' }}>READY</span>
+              CLAIM<span style={{ color: '#B9FF66' }}> MATE</span>
             </span>
           </button>
 
