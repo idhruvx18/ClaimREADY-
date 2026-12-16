@@ -223,7 +223,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="cr-float2 absolute -bottom-3 -right-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
                   style={{ background: '#fff', border: '1px solid #191A23', boxShadow: '3px 3px 0 #191A23', color: '#ef4444' }}
                 >
-                  <AlertTriangle className="w-3.5 h-3.5" /> Conflict Flagged
+                  <AlertTriangle className="w-3.5 h-3.5" /> Possible mismatch — verify
                 </div>
 
                 {/* Spinning star deco */}
