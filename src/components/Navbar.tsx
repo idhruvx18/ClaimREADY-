@@ -367,6 +367,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           border: none; background: transparent;
           cursor: pointer; color: rgba(255,255,255,0.4);
           font-size: 10px; font-weight: 600;
+          min-height: 44px; min-width: 44px;
           transition: color 0.15s, background 0.15s;
         }
         .cr-mb-btn.active { color: #191A23; background: #B9FF66; border-radius: 12px; }
