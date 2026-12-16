@@ -52,3 +52,17 @@
 @media (max-width: 500px) {
   .cr-step-label { display: none !important; }
 }
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .cr-reveal,
+  .cr-float,
+  .cr-float2,
+  .cr-float3,
+  .cr-spin {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
