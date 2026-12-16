@@ -33,6 +33,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose, cur
           </div>
           <button
             onClick={onClose}
+            aria-label="Close privacy modal"
             className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition"
           >
             <X className="w-5 h-5" />
