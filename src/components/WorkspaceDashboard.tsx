@@ -219,7 +219,7 @@ export const WorkspaceDashboard: React.FC<WorkspaceDashboardProps> = ({
               <span style={{ fontSize: 13, color: MUTED }}>files</span>
             </div>
             <p style={{ fontSize: 11, color: MUTED, borderTop: `1px solid #e5e7eb`, paddingTop: 10 }}>
-              100% client-side OCR & extraction
+              All OCR &amp; extraction runs on your device
             </p>
           </div>
 
