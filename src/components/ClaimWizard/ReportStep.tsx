@@ -37,13 +37,16 @@ export const ReportStep: React.FC<ReportStepProps> = ({
   const t = getTranslation(currentLang);
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
 
+  const confettiFiredRef = React.useRef(false);
   useEffect(() => {
-    // Fire confetti celebration on successful dossier generation
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
+    if (!confettiFiredRef.current) {
+      confettiFiredRef.current = true;
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
+    }
   }, []);
 
   const handleDownloadPdf = () => {
