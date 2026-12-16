@@ -69,7 +69,7 @@ export const en = {
   privacyModal: {
     title: "Privacy & Responsible AI Architecture",
     subtitle: "Built specifically for low-income and micro-insurance policyholders with maximum security.",
-    p1: "Local-Only Document Extraction: Your medical bills and policies are processed entirely inside your browser using client-side WebAssembly (PDF.js and Tesseract.js). No medical data is transmitted or stored on remote servers.",
+    p1: "Local-Only Document Extraction: Your medical bills and policies are processed entirely inside your browser using client-side WebAssembly (PDF.js and Tesseract.js). Document content is not transmitted to remote servers unless you choose to use the AI help features, which send masked policy excerpts to an AI service.",
     p2: "Explainable Findings Only: CLAIM MATE never invents policy terms, coverage clauses, or medical charges. If an item cannot be confidently matched, it is explicitly flagged as 'UNCLEAR — HUMAN REVIEW REQUIRED'.",
     p3: "Neutral & Supportive: A missing bill or date mismatch is flagged as an inconsistency for you to double-check with the hospital, never treated as fraud or automatic rejection.",
     p4: "No False Promises: CLAIM MATE is a document preparation assistant. It does not promise claim approval or make underwriting decisions.",
