@@ -66,7 +66,8 @@ export function getCovexcodeConfig(): CovexcodeServiceConfig {
   // Use typed import.meta.env — VITE_ vars are intentionally NOT used here
   // so the key is never embedded in the client bundle.
   // Key must be supplied server-side via a Vercel API route proxy.
-  const env = import.meta.env as Record<string, string | undefined>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const env = (import.meta as any).env as Record<string, string | undefined> ?? {};
 
   const endpoint =
     env.COVEXCODE_ENDPOINT ||
