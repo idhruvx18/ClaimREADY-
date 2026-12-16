@@ -106,13 +106,15 @@ export const ClaimWizard: React.FC<ClaimWizardProps> = ({
                     }}>
                       {isCompleted ? '✓' : st.num}
                     </span>
-                    {/* Label */}
+                    {/* Label — hidden below 500 px via CSS */}
                     <span style={{
                       fontSize: 12, fontWeight: isActive ? 800 : 600,
                       color: textColor,
-                      display: window.innerWidth > 500 ? 'inline' : 'none',
+                      display: 'inline',
                       whiteSpace: 'nowrap',
-                    }}>
+                    }}
+                      className="cr-step-label"
+                    >
                       {st.label}
                     </span>
                   </button>
