@@ -2,6 +2,44 @@ import { PolicyData, MedicalDocument, IntelligenceFinding, ClaimReadinessSummary
 import { summarizePolicyCondition, explainUnclearEntry, AIExplanationResult } from './llmService';
 
 /**
+ * Human-readable description of the room-rent rule used in findings.
+ */
+function roomRentLimitText(policy: PolicyData): string {
+  return policy.roomRentLimit
+    ? `Room rent limit as per policy: ${policy.roomRentLimit}`
+    : 'Room rent limit clause as stated in the policy schedule.';
+}
+
+/**
+ * Parses common Indian date formats into a comparable timestamp, or null.
+ * Supports: 15-Oct-2024, 15/10/2024, 15-10-2024, 2024-10-15.
+ */
+function parseFlexibleDate(raw: string): number | null {
+  const s = raw.trim();
+  const monthNames: Record<string, number> = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  };
+  let m = s.match(/^(\d{1,2})[-\/]([A-Za-z]{3,4})[-\/](\d{2,4})$/);
+  if (m) {
+    const mon = monthNames[m[2].slice(0, 3).toLowerCase()];
+    if (mon === undefined) return null;
+    const year = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+    return new Date(year, mon, parseInt(m[1], 10)).getTime();
+  }
+  m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+  if (m) {
+    const year = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+    return new Date(year, parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime();
+  }
+  m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if (m) {
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime();
+  }
+  return null;
+}
+
+/**
  * The Evidence-to-Policy Intelligence Engine
  * Cross-checks extracted policy clauses against uploaded medical documents.
  * Generates transparent, source-referenced, explainable findings.
@@ -187,40 +225,57 @@ export function runIntelligenceEngine(
     if (roomRentMatch) {
       const days = parseInt(roomRentMatch[1], 10) || 1;
       const rate = parseInt(roomRentMatch[2].replace(/,/g, ''), 10);
-      const allowedDaily = Math.round(policy.sumInsured * 0.01); // 1% of Sum Insured = 1,500 for 1.5L
 
-      if (rate > allowedDaily) {
-        const excessPerDay = rate - allowedDaily;
-        const totalExcess = excessPerDay * days;
+      if (!policy.sumInsured || policy.sumInsured <= 0) {
         findings.push({
           id: 'find-room-rent',
           category: 'POLICY_LIMITS',
           requirement: 'Room Rent & Boarding Sub-Limit Compliance',
-          policyCondition: `Clause 3.1(a): Room rent capped at 1.0% of Sum Insured (INR ${allowedDaily.toLocaleString('en-IN')}/day). Higher rooms incur proportionate deduction.`,
-          supportingEvidence: `Hospital bill charges ${days} days at INR ${rate.toLocaleString('en-IN')}/day. Policy cap is INR ${allowedDaily.toLocaleString('en-IN')}/day.`,
+          policyCondition: roomRentLimitText(policy),
+          supportingEvidence: `Hospital bill charges ${days} days at INR ${rate.toLocaleString('en-IN')}/day, but the policy sum insured could not be read, so the daily cap cannot be computed.`,
           documentName: primaryBill.fileName,
           pageOrExcerpt: roomRentMatch[0],
-          status: 'CONFLICT',
-          explanation: `Room rent charged (INR ${rate.toLocaleString('en-IN')}/day) exceeds policy sub-limit (INR ${allowedDaily.toLocaleString('en-IN')}/day) by INR ${excessPerDay.toLocaleString('en-IN')}/day. The TPA will deduct at least INR ${totalExcess.toLocaleString('en-IN')} and apply proportionate reductions on nursing/doctor fees.`,
-          recommendedAction: `Prepare for a room rent deduction of ~INR ${totalExcess.toLocaleString('en-IN')}. Clarify with hospital if lower category room was unavailable during admission.`,
-          differenceAmount: totalExcess,
-          severity: 'warning',
+          status: 'UNCLEAR',
+          explanation: 'Room rent is itemized in the bill, but the policy sum insured was not extracted, so the applicable per-day cap is unknown. Please correct the sum insured field before relying on this check.',
+          recommendedAction: 'Verify and correct the Sum Insured value in the extracted policy fields, then re-run the engine.',
+          severity: 'info',
         });
-        nextSteps.push(`Note expected deduction of ~INR ${totalExcess.toLocaleString('en-IN')} due to room rent sub-limit capping.`);
       } else {
-        findings.push({
-          id: 'find-room-rent',
-          category: 'POLICY_LIMITS',
-          requirement: 'Room Rent & Boarding Sub-Limit Compliance',
-          policyCondition: `Clause 3.1(a): Room rent capped at INR ${allowedDaily.toLocaleString('en-IN')}/day.`,
-          supportingEvidence: `Room charged at INR ${rate.toLocaleString('en-IN')}/day is within policy limit.`,
-          documentName: primaryBill.fileName,
-          pageOrExcerpt: roomRentMatch[0],
-          status: 'EVIDENCE_FOUND',
-          explanation: 'Room rent is within policy terms. No proportionate deduction expected.',
-          recommendedAction: 'No action needed for room rent category.',
-          severity: 'success',
-        });
+        const allowedDaily = Math.round(policy.sumInsured * 0.01); // 1% of Sum Insured
+
+        if (rate > allowedDaily) {
+          const excessPerDay = rate - allowedDaily;
+          const totalExcess = excessPerDay * days;
+          findings.push({
+            id: 'find-room-rent',
+            category: 'POLICY_LIMITS',
+            requirement: 'Room Rent & Boarding Sub-Limit Compliance',
+            policyCondition: `Room rent capped at 1.0% of Sum Insured (INR ${allowedDaily.toLocaleString('en-IN')}/day). Higher rooms may incur proportionate deduction.`,
+            supportingEvidence: `Hospital bill charges ${days} days at INR ${rate.toLocaleString('en-IN')}/day. Policy cap computes to INR ${allowedDaily.toLocaleString('en-IN')}/day.`,
+            documentName: primaryBill.fileName,
+            pageOrExcerpt: roomRentMatch[0],
+            status: 'CONFLICT',
+            explanation: `Room rent charged (INR ${rate.toLocaleString('en-IN')}/day) exceeds the policy sub-limit (INR ${allowedDaily.toLocaleString('en-IN')}/day) by INR ${excessPerDay.toLocaleString('en-IN')}/day. The insurer may deduct at least INR ${totalExcess.toLocaleString('en-IN')} and apply proportionate reductions on associated charges.`,
+            recommendedAction: `Prepare for a possible room rent deduction of ~INR ${totalExcess.toLocaleString('en-IN')}. Clarify with the hospital whether a lower-category room was unavailable during admission.`,
+            differenceAmount: totalExcess,
+            severity: 'warning',
+          });
+          nextSteps.push(`Note possible deduction of ~INR ${totalExcess.toLocaleString('en-IN')} due to room rent sub-limit capping.`);
+        } else {
+          findings.push({
+            id: 'find-room-rent',
+            category: 'POLICY_LIMITS',
+            requirement: 'Room Rent & Boarding Sub-Limit Compliance',
+            policyCondition: `Room rent capped at INR ${allowedDaily.toLocaleString('en-IN')}/day (1% of Sum Insured).`,
+            supportingEvidence: `Room charged at INR ${rate.toLocaleString('en-IN')}/day is within the computed policy limit.`,
+            documentName: primaryBill.fileName,
+            pageOrExcerpt: roomRentMatch[0],
+            status: 'EVIDENCE_FOUND',
+            explanation: 'Room rent is within policy terms. No proportionate deduction is expected for this category.',
+            recommendedAction: 'No action needed for room rent category.',
+            severity: 'success',
+          });
+        }
       }
     } else {
       findings.push({
@@ -244,39 +299,56 @@ export function runIntelligenceEngine(
   // -------------------------------------------------------------
   if (primaryBill && /Ambulance/i.test(primaryBill.rawText)) {
     const ambMatch = primaryBill.rawText.match(/Ambulance[^\n0-9]*([0-9,]{3,6})/i);
-    const ambAmount = ambMatch ? parseInt(ambMatch[1].replace(/,/g, ''), 10) : 1800;
     const ambCap = 1000;
 
-    if (ambAmount > ambCap) {
-      const ambDiff = ambAmount - ambCap;
+    if (!ambMatch) {
       findings.push({
         id: 'find-ambulance',
         category: 'POLICY_LIMITS',
         requirement: 'Road Ambulance Expense Limit Compliance',
         policyCondition: 'Clause 3.1(f): Road Ambulance covered up to actual expenses, capped at INR 1,000 per hospitalization.',
-        supportingEvidence: `Hospital bill includes Road Ambulance charges of INR ${ambAmount.toLocaleString('en-IN')}.`,
+        supportingEvidence: 'An ambulance charge line appears in the bill, but its amount could not be read reliably from the text.',
         documentName: primaryBill.fileName,
-        pageOrExcerpt: ambMatch ? ambMatch[0] : `Ambulance Charge: INR ${ambAmount.toLocaleString('en-IN')}`,
-        status: 'CONFLICT',
-        explanation: `Ambulance charge of INR ${ambAmount.toLocaleString('en-IN')} exceeds policy ceiling of INR 1,000 by INR ${ambDiff.toLocaleString('en-IN')}. Insurer will cap reimbursement to INR 1,000.`,
-        recommendedAction: 'Ensure ambulance driver trip sheet or hospital dispatch log is attached with the bill.',
-        differenceAmount: ambDiff,
-        severity: 'warning',
+        pageOrExcerpt: 'Ambulance charge line item present; amount not extracted.',
+        status: 'UNCLEAR',
+        explanation: 'Ambulance charges are mentioned in the bill, but the charged amount could not be extracted with confidence, so the limit check cannot be completed.',
+        recommendedAction: 'Check the printed ambulance amount on the itemized bill and keep the ambulance receipt with the claim packet.',
+        severity: 'info',
       });
     } else {
-      findings.push({
-        id: 'find-ambulance',
-        category: 'POLICY_LIMITS',
-        requirement: 'Road Ambulance Expense Limit Compliance',
-        policyCondition: 'Clause 3.1(f): Covered up to INR 1,000.',
-        supportingEvidence: `Ambulance charges INR ${ambAmount.toLocaleString('en-IN')} are within limit.`,
-        documentName: primaryBill.fileName,
-        pageOrExcerpt: ambMatch ? ambMatch[0] : 'Ambulance Charge',
-        status: 'EVIDENCE_FOUND',
-        explanation: 'Ambulance expenses are within policy limits.',
-        recommendedAction: 'Attach ambulance receipt to claim packet.',
-        severity: 'success',
-      });
+      const ambAmount = parseInt(ambMatch[1].replace(/,/g, ''), 10);
+
+      if (ambAmount > ambCap) {
+        const ambDiff = ambAmount - ambCap;
+        findings.push({
+          id: 'find-ambulance',
+          category: 'POLICY_LIMITS',
+          requirement: 'Road Ambulance Expense Limit Compliance',
+          policyCondition: 'Clause 3.1(f): Road Ambulance covered up to actual expenses, capped at INR 1,000 per hospitalization.',
+          supportingEvidence: `Hospital bill includes Road Ambulance charges of INR ${ambAmount.toLocaleString('en-IN')}.`,
+          documentName: primaryBill.fileName,
+          pageOrExcerpt: ambMatch[0],
+          status: 'CONFLICT',
+          explanation: `Ambulance charge of INR ${ambAmount.toLocaleString('en-IN')} exceeds the policy ceiling of INR 1,000 by INR ${ambDiff.toLocaleString('en-IN')}. The insurer may cap reimbursement at INR 1,000.`,
+          recommendedAction: 'Ensure ambulance driver trip sheet or hospital dispatch log is attached with the bill.',
+          differenceAmount: ambDiff,
+          severity: 'warning',
+        });
+      } else {
+        findings.push({
+          id: 'find-ambulance',
+          category: 'POLICY_LIMITS',
+          requirement: 'Road Ambulance Expense Limit Compliance',
+          policyCondition: 'Clause 3.1(f): Covered up to INR 1,000.',
+          supportingEvidence: `Ambulance charges INR ${ambAmount.toLocaleString('en-IN')} are within limit.`,
+          documentName: primaryBill.fileName,
+          pageOrExcerpt: ambMatch[0],
+          status: 'EVIDENCE_FOUND',
+          explanation: 'Ambulance expenses are within policy limits.',
+          recommendedAction: 'Attach ambulance receipt to claim packet.',
+          severity: 'success',
+        });
+      }
     }
   }
 
@@ -286,12 +358,16 @@ export function runIntelligenceEngine(
   if (primaryDischarge?.dischargeDate && primaryReceipt) {
     const disDate = primaryDischarge.dischargeDate;
     const receiptRaw = primaryReceipt.rawText;
-    
-    // Check if receipt contains next day's date
+
     const receiptDateMatch = receiptRaw.match(/(?:Date|Dated)\s*[:\-]?\s*([0-9]{1,2}[-\/][A-Za-z0-9]{2,4}[-\/][0-9]{2,4})/i);
     const receiptDate = receiptDateMatch ? receiptDateMatch[1] : undefined;
 
-    if (receiptDate && receiptDate !== disDate && /16-Oct|16\/10/i.test(receiptRaw) && /15-Oct|15\/10/i.test(disDate)) {
+    const disTs = parseFlexibleDate(disDate);
+    const recTs = receiptDate ? parseFlexibleDate(receiptDate) : null;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const receiptAfterDischarge = disTs !== null && recTs !== null && recTs > disTs && recTs - disTs >= dayMs;
+
+    if (receiptAfterDischarge && receiptDate) {
       findings.push({
         id: 'find-date-consistency',
         category: 'HOSPITALIZATION',
@@ -301,20 +377,20 @@ export function runIntelligenceEngine(
         documentName: `${primaryDischarge.fileName} & ${primaryReceipt.fileName}`,
         pageOrExcerpt: `Discharge: ${disDate} vs Final Payment Receipt: ${receiptDate}`,
         status: 'CONFLICT',
-        explanation: `Date discrepancy detected between discharge (${disDate}) and final bill payment (${receiptDate}). This typically occurs when discharge is completed in the evening and the billing cashier settles accounts next morning, but TPAs often question overnight bed charges.`,
-        recommendedAction: 'Request a one-line clarification note from the hospital billing counter confirming discharge took place in evening and billing was cleared next morning.',
+        explanation: `The payment receipt date (${receiptDate}) is later than the recorded discharge date (${disDate}). This can occur when discharge happens in the evening and the cashier settles accounts the next morning, but insurers may question charges for the intervening night.`,
+        recommendedAction: 'Request a one-line clarification note from the hospital billing counter confirming the actual discharge time and the settlement time of the final bill.',
         severity: 'warning',
       });
-      nextSteps.push(`Obtain billing clarification letter for date difference (${disDate} discharge vs ${receiptDate} receipt).`);
+      nextSteps.push(`Obtain billing clarification letter for the date difference (discharge ${disDate} vs receipt ${receiptDate}).`);
     } else {
       findings.push({
         id: 'find-date-consistency',
         category: 'HOSPITALIZATION',
         requirement: 'Chronological Timeline Consistency',
         policyCondition: 'Dates on discharge summary, bill, and receipts must follow a consistent timeline.',
-        supportingEvidence: `Admission: ${primaryDischarge.admissionDate} | Discharge: ${disDate}. Dates appear chronologically consistent.`,
+        supportingEvidence: `Admission: ${primaryDischarge.admissionDate ?? 'not recorded'} | Discharge: ${disDate}. No later-dated settlement receipt contradicting the discharge date was found.`,
         documentName: primaryDischarge.fileName,
-        pageOrExcerpt: `Admission: ${primaryDischarge.admissionDate} to Discharge: ${disDate}`,
+        pageOrExcerpt: `Admission: ${primaryDischarge.admissionDate ?? 'N/A'} to Discharge: ${disDate}`,
         status: 'EVIDENCE_FOUND',
         explanation: 'Timeline across documents is chronologically coherent.',
         recommendedAction: 'Proceed with documented dates.',
@@ -338,12 +414,12 @@ export function runIntelligenceEngine(
         category: 'MEDICAL_NECESSITY',
         requirement: '24-Month Waiting Period vs Acute Emergency Exception',
         policyCondition: 'Clause 4.2 excludes calculus diseases / cholecystectomy for 24 months unless certified by treating surgeon as an acute life-threatening emergency.',
-        supportingEvidence: `Policy renewal indicates ~21.5 months continuous coverage. Discharge summary notes: 'Acute Calculous Cholecystitis with Sepsis - Emergency Laparoscopic Cholecystectomy'.`,
+        supportingEvidence: `Policy schedule lists a waiting-period rule for the diagnosed condition. Discharge summary diagnosis on record: '${primaryDischarge.diagnosis || 'diagnosis recorded in discharge summary'}'.`,
         documentName: primaryDischarge?.fileName || 'Discharge Summary',
-        pageOrExcerpt: primaryDischarge?.sourceExcerpts['diagnosis']?.textSnippet || 'Acute Calculous Cholecystitis with Sepsis - Emergency Laparoscopic Cholecystectomy',
+        pageOrExcerpt: primaryDischarge?.sourceExcerpts['diagnosis']?.textSnippet || primaryDischarge?.diagnosis || 'Diagnosis recorded in discharge summary',
         status: 'UNCLEAR',
-        explanation: 'The 24-month waiting period has approximately 2.5 months remaining. While the procedure was performed as an emergency with sepsis (which qualifies for waiver under Clause 4.2), TPAs routinely raise strict queries requiring explicit doctor justification.',
-        recommendedAction: 'Collect an Emergency Medical Certificate signed by the operating surgeon (Dr. Anand Verma) detailing sepsis and why surgery could not be postponed.',
+        explanation: 'The waiting-period clause for this condition may not have fully elapsed, or an acute-emergency waiver may apply. The engine cannot decide this from the documents alone, so the insurer may raise a query requiring the treating surgeon\u2019s justification.',
+        recommendedAction: 'Collect an Emergency Medical Certificate signed by the operating surgeon detailing the acute onset and why the surgery could not be postponed, to support any waiting-period waiver.',
         severity: 'warning',
       });
       nextSteps.push('Obtain Emergency Justification Certificate from treating surgeon for waiting period waiver.');
@@ -423,17 +499,17 @@ export function runIntelligenceEngine(
     findings.push({
       id: 'find-diagnostic-reports',
       category: 'DOCUMENTATION',
-      requirement: 'Pre-Operative Diagnostic Investigation Reports (Ultrasound)',
+      requirement: 'Pre-Operative Diagnostic Investigation Reports (Imaging)',
       policyCondition: 'Inpatient surgical claims must be accompanied by diagnostic reports and imaging films confirming diagnosis.',
-      supportingEvidence: `Discharge summary explicitly refers to 'Ultrasound Abdomen (Done 12-Oct-2024): Gallbladder distended with calculi', but no standalone report was uploaded.`,
+      supportingEvidence: `The discharge summary refers to an imaging/diagnostic investigation, but no standalone report was found among the uploaded documents.`,
       documentName: primaryDischarge?.fileName || 'Discharge Summary',
-      pageOrExcerpt: 'Discharge Summary Page 1 mentions Ultrasound Abdomen, but standalone report is missing.',
+      pageOrExcerpt: 'Discharge summary mentions an imaging investigation; the standalone signed report is missing.',
       status: 'NOT_FOUND',
-      explanation: 'The Ultrasound report is a mandatory proof of medical necessity. While mentioned in the summary, the actual signed radiologist report was not found in reviewed documents.',
-      recommendedAction: 'Collect the original Ultrasound Abdomen report and films from the hospital radiology department before submitting to the TPA.',
+      explanation: 'Diagnostic reports support medical necessity for surgical claims. While the investigation is mentioned in the summary, the actual signed report was not found in the reviewed documents.',
+      recommendedAction: 'Collect the original signed diagnostic report and films from the hospital radiology department before submitting to the insurer or TPA.',
       severity: 'danger',
     });
-    nextSteps.push('Collect signed Ultrasound Abdomen report and films from Sanjeevani Hospital radiology department.');
+    nextSteps.push('Collect the signed diagnostic investigation report and films from the hospital radiology department.');
   } else if (labDocs.length > 0) {
     findings.push({
       id: 'find-diagnostic-reports',
@@ -488,8 +564,8 @@ export function runIntelligenceEngine(
     conflictCount,
     overallReadiness,
     readinessScore: score,
-    totalClaimedAmount: totalBilled || 57100,
-    totalReceiptsAmount: totalPaid || 57100,
+    totalClaimedAmount: totalBilled,
+    totalReceiptsAmount: totalPaid,
     findings,
     nextSteps: nextSteps.length > 0 ? nextSteps : [
       'Assemble all verified original bills and receipts in chronological order.',
