@@ -4,7 +4,6 @@ import {
   Globe,
   Lock,
   RotateCcw,
-  Sparkles,
   FolderKanban,
   MessageSquare,
   Home,
@@ -19,7 +18,6 @@ interface NavbarProps {
   activeView: 'landing' | 'workspace' | 'wizard' | 'assistant';
   onNavigate: (view: 'landing' | 'workspace' | 'wizard' | 'assistant') => void;
   onOpenPrivacy: () => void;
-  onLoadSample: () => void;
   onReset: () => void;
   isDemoActive?: boolean;
 }
@@ -33,7 +31,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeView,
   onNavigate,
   onOpenPrivacy,
-  onLoadSample,
   onReset,
   isDemoActive,
 }) => {
@@ -51,11 +48,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'assistant', label: t.nav.assistant,  icon: MessageSquare, action: () => onNavigate('assistant') },
   ];
 
+  // Demo loading is intentionally NOT offered here; the demo is reachable from the
+  // landing page hero button and the workspace empty state only.
   const utilItems: {
     id: string; label: string; icon: React.ElementType;
     action: () => void; danger?: boolean;
   }[] = [
-    { id: 'sample',  label: t.nav.loadSample, icon: Sparkles,  action: onLoadSample },
     { id: 'privacy', label: t.nav.privacy,    icon: Lock,      action: onOpenPrivacy },
     { id: 'reset',   label: t.nav.reset,      icon: RotateCcw, action: onReset, danger: true },
   ];

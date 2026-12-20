@@ -40,6 +40,10 @@ export const PolicyUploadStep: React.FC<PolicyUploadStepProps> = ({
       setErrorMsg('Please upload a PDF file for your policy schedule.');
       return;
     }
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMsg('This file is larger than 15 MB. Please upload a smaller PDF.');
+      return;
+    }
     try {
       setIsProcessing(true); setErrorMsg(null);
       const pdfResult = await extractTextFromPdf(file);
@@ -68,7 +72,7 @@ export const PolicyUploadStep: React.FC<PolicyUploadStepProps> = ({
       </p>
 
       {/* Upload zone + demo card */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 16, marginBottom: 24 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 mb-6">
 
         {/* Drop zone */}
         <label
@@ -223,7 +227,7 @@ export const PolicyUploadStep: React.FC<PolicyUploadStepProps> = ({
               {[
                 { label: t.policyStep.holder,    val: policy.policyholderName,                       tag: '✓ Verified',       tagColor: '#16a34a' },
                 { label: t.policyStep.policyNum, val: policy.policyNumber,                           tag: '✓ Page 1',         tagColor: '#16a34a', mono: true },
-                { label: t.policyStep.sumInsured,val: `₹${policy.sumInsured.toLocaleString('en-IN')}`, tag: 'Floater / Individual', tagColor: MUTED },
+                { label: t.policyStep.sumInsured,val: policy.sumInsured > 0 ? `₹${policy.sumInsured.toLocaleString('en-IN')}` : 'Not detected', tag: policy.sumInsured > 0 ? 'Floater / Individual' : 'Please verify manually', tagColor: policy.sumInsured > 0 ? MUTED : '#d97706' },
                 { label: t.policyStep.roomRent,  val: policy.roomRentLimit,                          tag: 'Sub-limit applies', tagColor: '#d97706' },
                 { label: t.policyStep.icuLimit,  val: policy.icuLimit,                               tag: '',                 tagColor: MUTED },
                 { label: t.policyStep.ambulance, val: policy.ambulanceCover,                         tag: '',                 tagColor: MUTED },

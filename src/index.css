@@ -66,3 +66,8 @@
     transform: none !important;
   }
 }
+
+/* Hide decorative floating hero badges on small screens (they overlapped/clipped) */
+@media (max-width: 640px) {
+  .cr-hero-badge { display: none !important; }
+}

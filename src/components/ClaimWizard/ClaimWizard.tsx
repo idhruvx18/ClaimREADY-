@@ -143,6 +143,23 @@ export const ClaimWizard: React.FC<ClaimWizardProps> = ({
           padding: '28px 28px',
           boxShadow: `4px 4px 0 ${INK}`,
         }}>
+          {/* Guard: later steps are meaningless without an extracted policy. */}
+          {!policy && currentStep > 1 ? (
+            <div style={{ textAlign: 'center', padding: '32px 8px' }}>
+              <p style={{ fontSize: 14, color: INK, marginBottom: 16 }}>{t.wizard.stepGuard}</p>
+              <button
+                onClick={() => setCurrentStep(1)}
+                style={{
+                  padding: '12px 24px', borderRadius: 12, fontSize: 13, fontWeight: 700,
+                  background: INK, color: '#fff', border: `1px solid ${INK}`,
+                  boxShadow: `3px 3px 0 ${LIME}`, cursor: 'pointer',
+                }}
+              >
+                {t.wizard.step1}
+              </button>
+            </div>
+          ) : (
+            <>
           {currentStep === 1 && (
             <PolicyUploadStep
               currentLang={currentLang}
@@ -186,6 +203,8 @@ export const ClaimWizard: React.FC<ClaimWizardProps> = ({
               onStartNewClaim={onStartNewClaim}
               onGoToWorkspace={onGoToWorkspace}
             />
+          )}
+            </>
           )}
         </div>
 

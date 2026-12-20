@@ -12,7 +12,13 @@ import { generateClaimReportPdf } from './services/reportGenerator';
 
 export function App() {
   const [currentLang, setCurrentLang] = useState<Language>(() => {
-    return (localStorage.getItem('claimmate_lang') as Language) || 'en';
+    // Session-only persistence: the choice lives for the browser tab session and
+    // is cleared when the tab closes (no durable storage of user state).
+    try {
+      return (sessionStorage.getItem('claimmate_lang') as Language) || 'en';
+    } catch {
+      return 'en';
+    }
   });
 
   const [activeView, setActiveView] = useState<'landing' | 'workspace' | 'wizard' | 'assistant'>('landing');
@@ -24,10 +30,14 @@ export function App() {
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
 
-  // Sync language with localStorage
+  // Sync language with session storage (cleared on tab close)
   const handleLanguageChange = (lang: Language) => {
     setCurrentLang(lang);
-    localStorage.setItem('claimmate_lang', lang);
+    try {
+      sessionStorage.setItem('claimmate_lang', lang);
+    } catch {
+      // Storage unavailable; in-memory preference still applies.
+    }
   };
 
   // 1-Click Load Demo Sample Claim (Ravi Kumar)
@@ -48,14 +58,25 @@ export function App() {
     setActiveView('wizard');
   };
 
-  // Reset all session data
+  // Reset all session data: in-memory state, storage, and any caches.
   const handleResetAll = () => {
     setPolicy(null);
     setDocuments([]);
     setSummary(null);
     setIsDemoActive(false);
-    localStorage.removeItem('claimmate_lang');
+    setIsAssistantOpen(false);
+    setIsPrivacyOpen(false);
     setActiveView('landing');
+    try {
+      sessionStorage.clear();
+      localStorage.clear();
+    } catch {
+      // Storage may be unavailable (private mode); in-memory state is cleared above.
+    }
+    // Best-effort cache wipe (no service worker is registered by this app).
+    if (typeof caches !== 'undefined') {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => undefined);
+    }
   };
 
   // Download PDF Report
@@ -151,7 +172,6 @@ export function App() {
           }
         }}
         onOpenPrivacy={() => setIsPrivacyOpen(true)}
-        onLoadSample={handleLoadSample}
         onReset={handleResetAll}
         isDemoActive={isDemoActive}
       />

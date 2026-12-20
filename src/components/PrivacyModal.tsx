@@ -71,7 +71,6 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose, cur
           </div>
 
           <div className="pt-2 border-t border-slate-100 text-xs text-slate-500">
-            <p className="font-semibold text-slate-700 mb-1">Architecture Highlights for Hackathon Jury:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>WebAssembly client extraction via PDF.js worker in browser memory.</li>
               <li>Pure client-side Tesseract.js engine for OCR of image receipts and prescriptions.</li>

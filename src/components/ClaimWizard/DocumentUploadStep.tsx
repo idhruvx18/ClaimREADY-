@@ -3,22 +3,17 @@ import {
   UploadCloud,
   FileText,
   Trash2,
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   Loader2,
-  CheckCircle2,
   AlertTriangle,
   HelpCircle,
-  FileSearch,
-  Plus
 } from 'lucide-react';
 import { Language, MedicalDocument, DocumentType } from '../../types';
 import { getTranslation } from '../../translations';
 import { extractTextFromPdf } from '../../services/pdfExtractor';
 import { extractTextFromImage } from '../../services/ocrService';
 import { parseMedicalDocument } from '../../services/medicalDocParser';
-import { sampleMedicalDocuments } from '../../sampleData/fictionalClaim';
 
 interface DocumentUploadStepProps {
   currentLang: Language;
@@ -41,6 +36,8 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
   const [ocrProgress, setOcrProgress] = useState<number>(0);
 
   // Handle Multi-file Upload
+  const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB per file, as promised in the UI
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -53,6 +50,15 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
       const isPdf = file.name.toLowerCase().endsWith('.pdf');
       const isImage = /\.(jpe?g|png)$/i.test(file.name);
 
+      if (file.size > MAX_FILE_BYTES) {
+        setProcessingStatus(`${file.name}: ${t.docsStep.errorSize}`);
+        continue;
+      }
+      if (!isPdf && !isImage) {
+        setProcessingStatus(`${file.name}: ${t.docsStep.errorType}`);
+        continue;
+      }
+
       setProcessingStatus(`Analyzing ${file.name} (${i + 1}/${files.length})...`);
 
       try {
@@ -62,7 +68,7 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
         if (isPdf) {
           const pdfRes = await extractTextFromPdf(file);
           extractedText = pdfRes.fullText;
-        } else if (isImage) {
+        } else {
           setProcessingStatus(`Running OCR on image ${file.name}...`);
           const ocrRes = await extractTextFromImage(file, (prog, stat) => {
             setOcrProgress(prog);
@@ -70,8 +76,6 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
           });
           extractedText = ocrRes.text;
           isHandwritten = ocrRes.isLikelyHandwritten;
-        } else {
-          extractedText = await file.text();
         }
 
         const docId = `doc-${Date.now()}-${i}`;
@@ -85,8 +89,8 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
         );
 
         newDocs.push(parsedDoc);
-      } catch (err) {
-        console.error(`Failed to process ${file.name}:`, err);
+      } catch {
+        // Skip unreadable files; the UI already lists what was processed.
       }
     }
 
@@ -99,17 +103,6 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
   // Remove a document
   const handleRemove = (id: string) => {
     onDocumentsChange(documents.filter((d) => d.id !== id));
-  };
-
-  // Load sample documents
-  const handleLoadSampleDocs = () => {
-    setIsProcessing(true);
-    setProcessingStatus('Loading sample hospital records...');
-    setTimeout(() => {
-      onDocumentsChange(sampleMedicalDocuments);
-      setIsProcessing(false);
-      setProcessingStatus('');
-    }, 400);
   };
 
   const getDocTypeColor = (type: DocumentType) => {
@@ -141,11 +134,9 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
         </p>
       </div>
 
-      {/* Upload Zone & Demo Trigger */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Real Dropzone */}
-        <div className="lg:col-span-2">
-          <label className="relative border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition text-center group">
+      {/* Upload Zone — full width (demo docs are loaded from the Workspace only) */}
+      <div>
+        <label className="relative border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition text-center group">
             <input
               type="file"
               multiple
@@ -184,31 +175,6 @@ export const DocumentUploadStep: React.FC<DocumentUploadStepProps> = ({
               </div>
             )}
           </label>
-        </div>
-
-        {/* Demo Documents Card */}
-        <div className="p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center space-x-2 text-indigo-700 font-bold text-xs uppercase mb-2">
-              <Sparkles className="w-4 h-4" />
-              <span>Sample Medical Records</span>
-            </div>
-            <h4 className="text-sm font-bold text-slate-900 mb-1">
-              Sanjeevani Hospital Records
-            </h4>
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              Load 4 fictional hospital records for Shanti Devi: Discharge summary, ₹57,100 itemized bill, advance & settlement receipts, and doctor prescription note.
-            </p>
-          </div>
-          <button
-            onClick={handleLoadSampleDocs}
-            disabled={isProcessing}
-            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center justify-center space-x-2"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t.docsStep.loadDemoDocs}</span>
-          </button>
-        </div>
       </div>
 
       {/* Uploaded Documents List */}

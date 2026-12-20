@@ -14,7 +14,6 @@ import {
   UserCheck,
   FileText,
   Download,
-  ChevronRight,
 } from 'lucide-react';
 import { Language } from '../types';
 import { getTranslation } from '../translations';
@@ -146,22 +145,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className="font-black leading-none tracking-tight mt-4 mb-6"
                 style={{ fontSize: 'clamp(36px,5vw,62px)', color: '#191A23', lineHeight: 1.07 }}
               >
-                {t.hero.title.includes('insurance') || t.hero.title.includes('Insurance') ? (
-                  <>
-                    Your insurance<br />
-                    <span style={{ background: '#B9FF66', borderRadius: 6, padding: '0 8px' }}>
-                      claim, prepared
-                    </span>
-                    <br />with confidence.
-                  </>
-                ) : (
-                  <>
-                    {t.hero.title.split(' ').slice(0, 3).join(' ')}<br />
-                    <span style={{ background: '#B9FF66', borderRadius: 6, padding: '0 8px' }}>
-                      {t.hero.title.split(' ').slice(3, 6).join(' ')}
-                    </span>
-                  </>
-                )}
+                {(() => {
+                  // '|' in the translated title marks the highlighted second line,
+                  // so every language controls its own line break (no word slicing).
+                  const parts = t.hero.title.split('|');
+                  if (parts.length > 1) {
+                    return (
+                      <>
+                        {parts[0]}<br />
+                        <span style={{ background: '#B9FF66', borderRadius: 6, padding: '0 8px' }}>
+                          {parts[1]}
+                        </span>
+                      </>
+                    );
+                  }
+                  return t.hero.title;
+                })()}
               </h1>
               <p className="mb-8 text-base leading-relaxed" style={{ color: '#6C6C6C', maxWidth: 420 }}>
                 {t.hero.subtitle}
@@ -202,25 +201,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 {/* Floating status badges */}
                 <div
-                  className="cr-float2 absolute -top-4 -left-4 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
+                  className="cr-float2 cr-hero-badge absolute -top-4 -left-4 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
                   style={{ background: '#fff', border: '1px solid #191A23', boxShadow: '3px 3px 0 #191A23', color: '#191A23' }}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" style={{ color: '#10b981' }} /> Evidence Found
                 </div>
                 <div
-                  className="cr-float3 absolute -top-3 -right-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
+                  className="cr-float3 cr-hero-badge absolute -top-3 -right-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
                   style={{ background: '#B9FF66', border: '1px solid #191A23', boxShadow: '3px 3px 0 #191A23', color: '#191A23' }}
                 >
                   <FileText className="w-3.5 h-3.5" /> Policy Parsed
                 </div>
                 <div
-                  className="cr-float absolute -bottom-4 -left-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
+                  className="cr-float cr-hero-badge absolute -bottom-4 -left-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
                   style={{ background: '#fff', border: '1px solid #191A23', boxShadow: '3px 3px 0 #191A23', color: '#191A23' }}
                 >
                   <Download className="w-3.5 h-3.5" style={{ color: '#6366f1' }} /> PDF Ready
                 </div>
                 <div
-                  className="cr-float2 absolute -bottom-3 -right-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
+                  className="cr-float2 cr-hero-badge absolute -bottom-3 -right-5 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5"
                   style={{ background: '#fff', border: '1px solid #191A23', boxShadow: '3px 3px 0 #191A23', color: '#ef4444' }}
                 >
                   <AlertTriangle className="w-3.5 h-3.5" /> Possible mismatch — verify
@@ -416,25 +415,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-xs leading-relaxed" style={{ color: '#6C6C6C' }}>{f.desc}</p>
               </div>
             ))}
-
-            {/* Demo CTA card */}
-            <div
-              className="cr-reveal cr-delay-2 rounded-2xl p-6 flex flex-col justify-between"
-              style={{ background: '#B9FF66', border: '1px solid #191A23', boxShadow: '4px 4px 0 #191A23' }}
-            >
-              <div>
-                <h4 className="text-sm font-black mb-2" style={{ color: '#191A23' }}>1-Click Demo Case</h4>
-                <p className="text-xs leading-relaxed mb-4" style={{ color: '#374151' }}>
-                  Test the full pipeline instantly with the gig worker case of Ravi Kumar & Shanti Devi.
-                </p>
-              </div>
-              <button
-                onClick={onLoadDemo}
-                className="px-4 py-2 rounded-xl text-xs font-bold w-full flex items-center justify-center gap-2 cr-btn-dark"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Load Demo Now
-              </button>
-            </div>
           </div>
         </section>
 
@@ -463,10 +443,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </div>
             <div className="flex flex-wrap gap-3">
-              <button onClick={onLoadDemo} className="cr-btn-dark px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2"
-                style={{ background: '#B9FF66', color: '#191A23', borderColor: '#B9FF66', boxShadow: '3px 3px 0 rgba(255,255,255,0.3)' }}>
-                <ChevronRight className="w-4 h-4" /> Inspect This Case
-              </button>
               <button onClick={onStartClaim}
                 className="px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2 transition hover:-translate-y-0.5"
                 style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: '1px solid rgba(255,255,255,0.3)' }}>
