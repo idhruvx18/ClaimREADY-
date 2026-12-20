@@ -199,13 +199,13 @@ export const WorkspaceDashboard: React.FC<WorkspaceDashboardProps> = ({
               Claimed vs Paid
             </span>
             <p style={{ fontSize: 28, fontWeight: 900, color: INK, margin: '0 0 4px' }}>
-              ₹{(summary?.totalClaimedAmount ?? 57100).toLocaleString('en-IN')}
+              ₹{(summary?.totalClaimedAmount ?? 0).toLocaleString('en-IN')}
             </p>
             <p style={{ fontSize: 12, color: '#16a34a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, margin: '0 0 12px' }}>
-              <CheckCircle2 size={13} /> ₹{(summary?.totalReceiptsAmount ?? 57100).toLocaleString('en-IN')} verified
+              <CheckCircle2 size={13} /> ₹{(summary?.totalReceiptsAmount ?? 0).toLocaleString('en-IN')} in payment slips
             </p>
             <p style={{ fontSize: 11, color: MUTED, borderTop: `1px solid #e5e7eb`, paddingTop: 10 }}>
-              Sum Insured: ₹{(policy?.sumInsured ?? 150000).toLocaleString('en-IN')}
+              Sum Insured: {policy?.sumInsured ? `₹${policy.sumInsured.toLocaleString('en-IN')}` : 'Not detected'}
             </p>
           </div>
 

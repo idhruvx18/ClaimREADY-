@@ -3,14 +3,8 @@ import confetti from 'canvas-confetti';
 import {
   Download,
   CheckCircle2,
-  AlertTriangle,
   RotateCcw,
-  Printer,
-  Sparkles,
   ShieldAlert,
-  FileText,
-  Calendar,
-  Building2,
   FolderKanban
 } from 'lucide-react';
 import { Language, ClaimReadinessSummary, PolicyData, MedicalDocument } from '../../types';

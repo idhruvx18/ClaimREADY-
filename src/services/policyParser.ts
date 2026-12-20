@@ -88,7 +88,16 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
     }
   }
   if (!insurerName) {
-    insurerName = 'Micro Health Insurance Company';
+    insurerName = '';
+    extractedFields['insurerName'] = {
+      fieldKey: 'insurerName',
+      label: 'Insurance Company',
+      value: 'Not detected',
+      page: 1,
+      confidence: 0.3,
+      sourceSnippet: 'Insurer name could not be identified automatically.',
+      verified: false,
+    };
   }
   extractedFields['insurerName'] = {
     fieldKey: 'insurerName',
@@ -100,9 +109,9 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
     verified: true,
   };
 
-  // 4. Extract Policy Period
-  let periodFrom = '01-Jan-2024';
-  let periodTo = '31-Dec-2024';
+  // 4. Extract Policy Period (unknown stays unverified instead of fabricated)
+  let periodFrom = '';
+  let periodTo = '';
   const periodMatch = fullText.match(/(?:Period\s*of\s*Insurance|Policy\s*Period|Valid(?:ity)?)\s*[:\-]?\s*(?:From\s*)?([0-9]{1,2}[-\/][A-Za-z0-9]{2,4}[-\/][0-9]{2,4})\s*(?:To|to|-)\s*([0-9]{1,2}[-\/][A-Za-z0-9]{2,4}[-\/][0-9]{2,4})/i);
   if (periodMatch) {
     periodFrom = periodMatch[1].trim();
@@ -116,14 +125,34 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
       sourceSnippet: periodMatch[0].trim(),
       verified: true,
     };
+  } else {
+    extractedFields['policyPeriod'] = {
+      fieldKey: 'policyPeriod',
+      label: 'Policy Period',
+      value: 'Not detected',
+      page: 1,
+      confidence: 0.2,
+      sourceSnippet: 'Policy period dates could not be read automatically.',
+      verified: false,
+    };
   }
 
-  // 5. Extract Sum Insured
-  let sumInsured = 150000;
-  const sumMatch = fullText.match(/(?:Sum\s*Insured|Coverage\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9,]{4,10})/i);
+  // 5. Extract Sum Insured (supports "1,50,000", "1.5 lakh", "2 crore", "₹1.25 lakh")
+  const parseIndianAmount = (numToken: string, unit?: string): number => {
+    const base = parseFloat(numToken.replace(/,/g, ''));
+    if (isNaN(base)) return 0;
+    const u = (unit || '').toLowerCase();
+    if (u.startsWith('cr')) return Math.round(base * 10_000_000);
+    if (u.startsWith('l') || u.startsWith('lac')) return Math.round(base * 100_000);
+    return Math.round(base);
+  };
+  let sumInsured = 0;
+  const sumMatch =
+    fullText.match(/(?:Sum\s*Insured|Coverage\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(lakh|lac|lac(?:h)?|crore|cr)?s?\b/i) ||
+    fullText.match(/(?:INR|Rs\.?|₹)\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(lakh|lac|crore|cr)?s?\b[^.\n]{0,40}(?:Sum\s*Insured|Coverage)/i);
   if (sumMatch) {
-    const parsed = parseInt(sumMatch[1].replace(/,/g, ''), 10);
-    if (!isNaN(parsed) && parsed > 5000) {
+    const parsed = parseIndianAmount(sumMatch[1], sumMatch[2]);
+    if (parsed > 5000) {
       sumInsured = parsed;
       extractedFields['sumInsured'] = {
         fieldKey: 'sumInsured',
@@ -136,9 +165,20 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
       };
     }
   }
+  if (!sumInsured) {
+    extractedFields['sumInsured'] = {
+      fieldKey: 'sumInsured',
+      label: 'Sum Insured',
+      value: 'Not detected',
+      page: 1,
+      confidence: 0.2,
+      sourceSnippet: 'Sum insured amount could not be read automatically.',
+      verified: false,
+    };
+  }
 
-  // 6. Extract Room Rent Limit
-  let roomRentLimit = '1% of Sum Insured';
+  // 6. Extract Room Rent Limit (no fabricated default)
+  let roomRentLimit = '';
   const roomMatch = fullText.match(/(?:Room(?:,|\s+and)?\s*Boarding|Room\s*Rent)(?:[^\n]{0,80})/i);
   if (roomMatch) {
     roomRentLimit = roomMatch[0].trim();
@@ -151,10 +191,20 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
       sourceSnippet: roomMatch[0].trim(),
       verified: true,
     };
+  } else {
+    extractedFields['roomRentLimit'] = {
+      fieldKey: 'roomRentLimit',
+      label: 'Room Rent Limit',
+      value: 'Not detected',
+      page: 1,
+      confidence: 0.2,
+      sourceSnippet: 'Room rent clause could not be located automatically.',
+      verified: false,
+    };
   }
 
-  // 7. Extract ICU Sub-limit
-  let icuLimit = '2% of Sum Insured';
+  // 7. Extract ICU Sub-limit (no fabricated default)
+  let icuLimit = '';
   const icuMatch = fullText.match(/(?:ICU|Intensive\s*Care\s*Unit)(?:[^\n]{0,80})/i);
   if (icuMatch) {
     icuLimit = icuMatch[0].trim();
@@ -167,11 +217,21 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
       sourceSnippet: icuMatch[0].trim(),
       verified: true,
     };
+  } else {
+    extractedFields['icuLimit'] = {
+      fieldKey: 'icuLimit',
+      label: 'ICU Limit',
+      value: 'Not detected',
+      page: 1,
+      confidence: 0.2,
+      sourceSnippet: 'ICU sub-limit clause could not be located automatically.',
+      verified: false,
+    };
   }
 
-  // 8. Pre and Post Hospitalization Days
-  let preHospitalizationDays = 30;
-  let postHospitalizationDays = 60;
+  // 8. Pre and Post Hospitalization Days (unknown stays 0 instead of invented)
+  let preHospitalizationDays = 0;
+  let postHospitalizationDays = 0;
   const preMatch = fullText.match(/Pre-?Hospitalization[^\n0-9]*([0-9]{1,3})\s*days/i);
   if (preMatch) {
     preHospitalizationDays = parseInt(preMatch[1], 10);
@@ -208,46 +268,61 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
     });
   }
 
-  // 10. Extract Sub Limits
-  const subLimits: SubLimitItem[] = [
-    {
+  // 10. Sub Limits — built only from what was actually extracted
+  const subLimits: SubLimitItem[] = [];
+  if (roomRentLimit) {
+    subLimits.push({
       category: "Room & Boarding Charges",
       limit: roomRentLimit,
       sourceExcerpt: extractedFields['roomRentLimit']?.sourceSnippet || roomRentLimit,
       page: extractedFields['roomRentLimit']?.page || 1,
-    },
-    {
+    });
+  }
+  if (icuLimit) {
+    subLimits.push({
       category: "ICU / Intensive Care",
       limit: icuLimit,
       sourceExcerpt: extractedFields['icuLimit']?.sourceSnippet || icuLimit,
       page: extractedFields['icuLimit']?.page || 1,
-    },
-    {
+    });
+  }
+  const ambCoverMatch = fullText.match(/Ambulance[^\n]{0,120}/i);
+  const ambulanceCover = ambCoverMatch ? ambCoverMatch[0].trim() : '';
+  if (ambulanceCover) {
+    subLimits.push({
       category: "Ambulance Transportation",
-      limit: "Up to INR 1,000 per hospitalization",
-      sourceExcerpt: "Road Ambulance Charges covered up to INR 1,000 per episode.",
-      page: 1,
-    }
-  ];
+      limit: ambulanceCover,
+      sourceExcerpt: ambulanceCover,
+      page: findPageForSnippet(ambulanceCover),
+    });
+  }
 
-  // 11. Extract Exclusions
-  const exclusions: ExclusionItem[] = [
-    {
-      description: "Non-medical consumables (sanitizers, gloves, admission kit, registration fees)",
-      sourceExcerpt: "Non-medical expenses and consumables are excluded under standard terms.",
-      page: pages.length > 2 ? 3 : pages.length,
-    },
-    {
-      description: "Cosmetic, aesthetic, or obesity treatments",
-      sourceExcerpt: "Cosmetic or plastic surgery and aesthetic procedures excluded.",
-      page: pages.length > 2 ? 3 : pages.length,
-    },
-    {
-      description: "Diagnostic investigations not related to primary inpatient diagnosis",
-      sourceExcerpt: "Unrelated diagnostic charges excluded.",
-      page: pages.length > 2 ? 3 : pages.length,
+  // 11. Exclusions — only those explicitly present in the policy text
+  const exclusions: ExclusionItem[] = [];
+  const exclusionSectionMatch = fullText.match(/Exclusions?\s*[:\-]([\s\S]{0,1200})/i);
+  if (exclusionSectionMatch) {
+    const sectionText = exclusionSectionMatch[1];
+    const bulletPattern = /(?:^|\n)\s*(?:\d+\.\d+|\d+\)|[-•])\s*([^\n]{15,160})/g;
+    let bullet: RegExpExecArray | null;
+    while ((bullet = bulletPattern.exec(sectionText)) !== null) {
+      exclusions.push({
+        description: bullet[1].trim(),
+        sourceExcerpt: bullet[1].trim(),
+        page: findPageForSnippet(bullet[1]),
+      });
+      if (exclusions.length >= 12) break;
     }
-  ];
+  }
+
+  // 12. Co-payment percentage (unknown stays -1; 0 only when stated as nil)
+  let copayPercentage = -1;
+  const copayMatch = fullText.match(/Co-?Pay(?:ment)?[^\n0-9%]*([0-9]{1,2})\s*%/i);
+  const copayNil = /Co-?Pay(?:ment)?[^\n]{0,40}(?:NIL|0\s*%|zero)/i.test(fullText);
+  if (copayMatch) {
+    copayPercentage = parseInt(copayMatch[1], 10);
+  } else if (copayNil) {
+    copayPercentage = 0;
+  }
 
   return {
     policyNumber,
@@ -265,8 +340,8 @@ export function parsePolicyDocument(pdfResult: ExtractedPdfResult): PolicyData {
     waitingPeriods,
     subLimits,
     exclusions,
-    ambulanceCover: "Up to INR 1,000 per hospitalization",
-    copayPercentage: 0,
+    ambulanceCover,
+    copayPercentage,
     rawText: fullText,
     totalPages: pages.length,
     extractedFields,

@@ -127,12 +127,20 @@ export function parseMedicalDocument(
     };
   }
 
-  // 5. Extract Bill Amount
+  // 5. Extract Bill Amount (supports "57,100", "1.25 lakh", "2 crore")
+  const parseIndianAmount = (numToken: string, unit?: string): number => {
+    const base = parseFloat(numToken.replace(/,/g, ''));
+    if (isNaN(base)) return 0;
+    const u = (unit || '').toLowerCase();
+    if (u.startsWith('cr')) return Math.round(base * 10_000_000);
+    if (u.startsWith('l') || u.startsWith('lac')) return Math.round(base * 100_000);
+    return Math.round(base);
+  };
   let billAmount: number | undefined;
-  const billMatch = rawText.match(/(?:TOTAL\s*(?:BILL)?\s*AMOUNT|NET\s*(?:PAYABLE|AMOUNT)|GRAND\s*TOTAL|INVOICE\s*TOTAL)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9,]{3,10})/i);
+  const billMatch = rawText.match(/(?:TOTAL\s*(?:BILL)?\s*AMOUNT|NET\s*(?:PAYABLE|AMOUNT)|GRAND\s*TOTAL|INVOICE\s*TOTAL)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(lakh|lac|crore|cr)?s?\b/i);
   if (billMatch) {
-    const val = parseInt(billMatch[1].replace(/,/g, ''), 10);
-    if (!isNaN(val) && val > 0) {
+    const val = parseIndianAmount(billMatch[1], billMatch[2]);
+    if (val > 0) {
       billAmount = val;
       sourceExcerpts['billAmount'] = {
         textSnippet: billMatch[0].trim(),
@@ -144,12 +152,12 @@ export function parseMedicalDocument(
     }
   }
 
-  // 6. Extract Payment Amount
+  // 6. Extract Payment Amount (same lakh/crore-aware parsing)
   let paymentAmount: number | undefined;
-  const payMatch = rawText.match(/(?:Amount\s*Received|Total\s*Receipts?|Paid\s*Amount|Amount\s*Paid)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9,]{3,10})/i);
+  const payMatch = rawText.match(/(?:Amount\s*Received|Total\s*Receipts?|Paid\s*Amount|Amount\s*Paid)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(lakh|lac|crore|cr)?s?\b/i);
   if (payMatch) {
-    const val = parseInt(payMatch[1].replace(/,/g, ''), 10);
-    if (!isNaN(val) && val > 0) {
+    const val = parseIndianAmount(payMatch[1], payMatch[2]);
+    if (val > 0) {
       paymentAmount = val;
       sourceExcerpts['paymentAmount'] = {
         textSnippet: payMatch[0].trim(),

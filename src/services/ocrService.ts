@@ -50,9 +50,8 @@ export async function extractTextFromImage(
       isLikelyHandwritten,
       lines,
     };
-  } catch (error) {
-    console.error('OCR Extraction error:', error);
-    // Graceful fallback if OCR worker fails
+  } catch (error: unknown) {
+    // OCR worker failure is not logged (never log document content).
     return {
       text: '',
       confidence: 0,

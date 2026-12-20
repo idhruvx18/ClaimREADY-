@@ -68,10 +68,10 @@ export function generateClaimReportPdf(
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(15, 23, 42);
-  doc.text(summary.policyholderName || 'Ravi Kumar', 44, currentY + 13);
-  doc.text(summary.patientName || 'Shanti Devi', 44, currentY + 19);
-  doc.text(summary.policyNumber || 'SMH-2024-884920', 44, currentY + 25);
-  doc.text((policy.insurerName || 'Star Micro Health').slice(0, 28), 44, currentY + 31);
+  doc.text(summary.policyholderName || '—', 44, currentY + 13);
+  doc.text(summary.patientName || '—', 44, currentY + 19);
+  doc.text(summary.policyNumber || '—', 44, currentY + 25);
+  doc.text((policy.insurerName || '—').slice(0, 28), 44, currentY + 31);
 
   // Column 2
   doc.setFont('helvetica', 'bold');
@@ -83,9 +83,9 @@ export function generateClaimReportPdf(
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(15, 23, 42);
-  doc.text((summary.hospitalName || 'Treating Hospital').slice(0, 26), 132, currentY + 13);
-  doc.text(`INR ${(summary.totalClaimedAmount || 57100).toLocaleString('en-IN')}`, 132, currentY + 19);
-  doc.text(`INR ${(summary.totalReceiptsAmount || 57100).toLocaleString('en-IN')}`, 132, currentY + 25);
+  doc.text((summary.hospitalName || '—').slice(0, 26), 132, currentY + 13);
+  doc.text(`INR ${(summary.totalClaimedAmount || 0).toLocaleString('en-IN')}`, 132, currentY + 19);
+  doc.text(`INR ${(summary.totalReceiptsAmount || 0).toLocaleString('en-IN')}`, 132, currentY + 25);
   doc.text(`${summary.totalDocuments} Files Reviewed`, 132, currentY + 31);
 
   // Column 3 - Readiness Score Box
