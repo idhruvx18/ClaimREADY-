@@ -3,7 +3,7 @@ export const en = {
     name: "CLAIM MATE",
     tagline: "Your insurance claim, understood, checked and prepared.",
     badge: "Micro-Insurance Claim Assistance",
-    privacyNotice: "100% Client-Side & Private • No data sent to third-party servers"
+    privacyNotice: "Offline-first • Documents are processed on your device"
   },
   nav: {
     home: "Home",
@@ -18,7 +18,7 @@ export const en = {
   },
   hero: {
     badge: "MICRO-INSURANCE EMPOWERMENT",
-    title: "Health Claims Made Simple for Gig Workers & Families",
+    title: "Health Claims Made Simple|for Gig Workers & Families",
     subtitle: "Do not let complicated policy terms or disorganized hospital bills delay your reimbursement. CLAIM MATE analyzes your policy, checks medical records, and prepares a structured claim preparation report in minutes.",
     startBtn: "Prepare My Claim Now",
     demoBtn: "Try Live Demo (Ravi Kumar)",
@@ -115,7 +115,8 @@ export const en = {
     processing: "Processing...",
     ocrRunning: "Extracting text using OCR...",
     pdfExtracting: "Parsing PDF clauses...",
-    readyToAnalyze: "Ready for Intelligence Match"
+    readyToAnalyze: "Ready for Intelligence Match",
+    stepGuard: "Please complete Step 1 first — upload a policy to continue."
   },
   policyStep: {
     title: "Upload Health Insurance Policy",
@@ -152,6 +153,8 @@ export const en = {
     viewExcerpts: "Inspect Extracted Data",
     remove: "Remove",
     addMore: "Add Another Document",
+    errorSize: "larger than 15 MB — please upload a smaller file",
+    errorType: "unsupported type — please upload PDF, JPG or PNG",
     noDocsWarning: "Please upload at least a hospital bill or discharge summary to run the Intelligence Engine."
   },
   reviewStep: {
@@ -194,7 +197,7 @@ export const en = {
   assistant: {
     title: "CLAIM MATE Assistant",
     subtitle: "Grounded guidance based exclusively on your uploaded documents and policy terms.",
-    inputPlaceholder: "Ask about your policy limits, missing documents, or inconsistencies...",
+    inputPlaceholder: "Ask about limits, dates, or missing docs...",
     send: "Ask Assistant",
     chip1: "Does my policy cover room rent limits?",
     chip2: "Why is there a date mismatch?",
