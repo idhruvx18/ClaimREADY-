@@ -1,5 +1,5 @@
 import { PolicyData, MedicalDocument, IntelligenceFinding, ClaimReadinessSummary, EngineStatus } from '../types';
-import { summarizePolicyCondition, explainUnclearEntry, AIExplanationResult } from './covexcodeService';
+import { summarizePolicyCondition, explainUnclearEntry, AIExplanationResult } from './llmService';
 
 /**
  * The Evidence-to-Policy Intelligence Engine
@@ -501,7 +501,7 @@ export function runIntelligenceEngine(
 
 
 /**
- * Enhances an individual Intelligence Finding using Covexcode (deepseek-v4-flash).
+ * Enhances an individual Intelligence Finding using the server-proxied LLM.
  * Summarizes the policy condition and, for unclear/conflicting entries, generates
  * structured root-cause explanations and actionable remedy steps.
  */
@@ -525,17 +525,16 @@ export async function enhanceFindingWithAI(
     aiConditionSummary: summaryResult.text,
     aiExplanation: explainResult ? explainResult.text : undefined,
     aiSource:
-      summaryResult.source === 'covexcode-deepseek' ||
-      explainResult?.source === 'covexcode-deepseek'
-        ? 'covexcode-deepseek'
+      summaryResult.source === 'ai-proxy' || explainResult?.source === 'ai-proxy'
+        ? 'ai-proxy'
         : 'offline-fallback',
   };
 }
 
 /**
- * Batch-enhances all findings with Covexcode intelligence
+ * Batch-enhances all findings via the same proxied AI path.
  */
-export async function enrichFindingsWithCovexcode(
+export async function enrichFindingsWithAI(
   findings: IntelligenceFinding[]
 ): Promise<IntelligenceFinding[]> {
   return Promise.all(findings.map((f) => enhanceFindingWithAI(f)));

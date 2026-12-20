@@ -115,7 +115,7 @@ export interface IntelligenceFinding {
   severity: 'success' | 'info' | 'warning' | 'danger';
   aiExplanation?: string;
   aiConditionSummary?: string;
-  aiSource?: 'covexcode-deepseek' | 'offline-fallback';
+  aiSource?: 'ai-proxy' | 'offline-fallback';
 }
 
 export interface ClaimReadinessSummary {

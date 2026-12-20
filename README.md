@@ -142,23 +142,21 @@ flowchart TD
 | **Tesseract.js** | Optical Character Recognition (OCR) |
 | **JavaScript / TypeScript** | Application logic and verification rules |
 | **jsPDF** | Generating downloadable PDF reports |
-| **Covexcode API** | LLM event endpoint (`deepseek-v4-flash`) for plain-English policy condition translation & root-cause gap diagnostics |
+| **Optional AI proxy** | Server-side LLM summaries/diagnostics via `/api/clarify` (DeepSeek or OpenAI), with deterministic offline fallback |
 
 ---
 
-## 🤖 5.1 Covexcode AI Integration (`deepseek-v4-flash`)
+## 🤖 5.1 Optional AI Assistance (privacy-preserving)
 
-### What is Covexcode?
-**Covexcode** is an AI inference gateway (`https://llm.covexcode.com/event/v1`) that runs **`deepseek-v4-flash`** for high-speed prompt completions and analytical reasoning.
+The verification engine is fully deterministic and runs on your device. AI assistance is optional:
 
-### Why We Used It
-1. **Plain-English Policy Summarization**: Medical insurance clauses (e.g., room-rent limits, proportionate deductions, and disease-specific waiting periods) are dense and legalistic. Covexcode translates these into 1–2 simple sentences explaining their practical financial impact for everyday claimants.
-2. **Actionable Discrepancy Diagnostics**: When records are marked **`UNCLEAR`** or **`CONFLICT`** (such as date mismatches or missing prescriptions), Covexcode explains the exact ambiguity and tells the claimant what specific certificate, hospital endorsement, or document to collect.
-3. **Low-Latency & Reliability**: DeepSeek v4 Flash responds in sub-seconds. If the API is unreachable or rate-limited, ClaimReady automatically falls back to deterministic offline rules, guaranteeing 100% platform availability.
+1. **Plain-English Policy Summarization**: medical clauses (room-rent limits, proportionate deductions, waiting periods) can be rephrased in 1–2 simple sentences by an LLM.
+2. **Actionable Discrepancy Diagnostics**: findings marked `UNCLEAR` or `CONFLICT` can be expanded with an explanation of the ambiguity and the exact document to collect next.
 
-### How to Use It in the App
-- In **Step 4: Engine Analysis**, click the **"AI Clarify"** button on any finding to consult DeepSeek on that specific clause.
-- Click **"Covexcode DeepSeek Pass"** in the top banner to batch-analyze all findings across the claim dossier.
+### How it works
+- The browser never holds an API key. AI requests go to a same-origin serverless proxy (`/api/clarify`) that keeps the provider key in server-side environment variables (set `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` in Vercel — never with a `VITE_` prefix).
+- If the AI service is unreachable, rate-limited, or unconfigured, the app automatically falls back to deterministic offline rules. The app remains fully usable without any AI provider.
+- In **Step 4: Engine Analysis**, use the **"AI Clarify"** button on a finding, or **"AI Review Pass"** to enrich all findings.
 
 ---
 

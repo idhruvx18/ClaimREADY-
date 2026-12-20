@@ -20,7 +20,7 @@ import {
 import { Language, ClaimReadinessSummary, IntelligenceFinding, EngineStatus } from '../../types';
 import { getTranslation } from '../../translations';
 import { SourceViewerModal } from '../SourceViewerModal';
-import { enhanceFindingWithAI, enrichFindingsWithCovexcode } from '../../services/intelligenceEngine';
+import { enhanceFindingWithAI, enrichFindingsWithAI } from '../../services/intelligenceEngine';
 
 interface EngineAnalysisViewProps {
   currentLang: Language;
@@ -39,7 +39,7 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | EngineStatus>('ALL');
   const [activeFindingForModal, setActiveFindingForModal] = useState<IntelligenceFinding | null>(null);
 
-  // Local state for findings to enable dynamic Covexcode enrichment
+  // Local state for findings to enable optional AI enrichment
   const [findingsList, setFindingsList] = useState<IntelligenceFinding[]>(summary.findings);
   const [loadingFindingIds, setLoadingFindingIds] = useState<Record<string, boolean>>({});
   const [isBatchAnalyzing, setIsBatchAnalyzing] = useState<boolean>(false);
@@ -60,21 +60,21 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
       setFindingsList((prev) =>
         prev.map((f) => (f.id === finding.id ? enriched : f))
       );
-    } catch (err) {
-      console.error('Failed to enhance finding with AI:', err);
+    } catch {
+      // AI enrichment failed; deterministic findings remain intact.
     } finally {
       setLoadingFindingIds((prev) => ({ ...prev, [finding.id]: false }));
     }
   };
 
-  // Handle batch enrichment of all findings with Covexcode
+  // Handle batch enrichment of all findings via the same proxied AI path
   const handleBatchAnalyze = async () => {
     setIsBatchAnalyzing(true);
     try {
-      const enriched = await enrichFindingsWithCovexcode(findingsList);
+      const enriched = await enrichFindingsWithAI(findingsList);
       setFindingsList(enriched);
-    } catch (err) {
-      console.error('Failed to batch enhance findings with AI:', err);
+    } catch {
+      // Batch AI pass failed; deterministic findings remain intact.
     } finally {
       setIsBatchAnalyzing(false);
     }
@@ -141,12 +141,12 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
               {isBatchAnalyzing ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
-                  <span>Analyzing with DeepSeek...</span>
+                  <span>Reviewing findings...</span>
                 </>
               ) : (
                 <>
                   <Bot className="w-4 h-4 text-blue-200" />
-                  <span>Covexcode DeepSeek Pass</span>
+                  <span>AI Review Pass</span>
                 </>
               )}
             </button>
@@ -172,7 +172,7 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
             <span>{t.engineStep.explainableGuarantee}</span>
           </div>
           <span className="text-[11px] text-slate-400 font-mono">
-            Powered by Covexcode Event Engine (deepseek-v4-flash)
+            Deterministic rules run on your device — optional AI summaries via secure proxy
           </span>
         </div>
       </div>
@@ -267,14 +267,14 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
                     <strong className="text-slate-800">Policy Condition:</strong> {finding.policyCondition}
                   </div>
 
-                  {/* Covexcode Policy Condition Plain Summary */}
+                  {/* AI policy condition plain summary */}
                   {finding.aiConditionSummary && (
                     <div className="mt-2 text-xs bg-indigo-50/70 border border-indigo-200/80 text-indigo-950 rounded-xl p-3 space-y-1">
                       <div className="flex items-center space-x-1.5 font-bold text-[10px] text-indigo-700 uppercase tracking-wider">
                         <Sparkles className="w-3 h-3 text-indigo-600" />
                         <span>Clause Plain Summary</span>
                         <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-mono font-normal">
-                          {finding.aiSource === 'covexcode-deepseek' ? 'deepseek-v4-flash' : 'offline rules'}
+                          {finding.aiSource === 'ai-proxy' ? 'AI service' : 'offline rules'}
                         </span>
                       </div>
                       <p className="leading-relaxed">{finding.aiConditionSummary}</p>
@@ -286,13 +286,13 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
                   <button
                     onClick={() => handleClarifyFinding(finding)}
                     disabled={isLoading}
-                    title="Run Covexcode DeepSeek AI on this clause"
+                    title="Request an AI explanation of this clause (falls back to offline rules)"
                     className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition disabled:opacity-50"
                   >
                     {isLoading ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                        <span>Consulting DeepSeek...</span>
+                        <span>Clarifying...</span>
                       </>
                     ) : (
                       <>
@@ -343,9 +343,9 @@ export const EngineAnalysisView: React.FC<EngineAnalysisViewProps> = ({
                 <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/90 text-amber-950 space-y-1 text-xs">
                   <div className="flex items-center space-x-1.5 font-bold text-[10px] text-amber-800 uppercase tracking-wider">
                     <Bot className="w-3.5 h-3.5 text-amber-600" />
-                    <span>DeepSeek Discrepancy Diagnostic & Remediation</span>
+                    <span>Discrepancy Diagnostic &amp; Remediation</span>
                     <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-mono font-normal">
-                      {finding.aiSource === 'covexcode-deepseek' ? 'deepseek-v4-flash' : 'offline rules'}
+                      {finding.aiSource === 'ai-proxy' ? 'AI service' : 'offline rules'}
                     </span>
                   </div>
                   <div className="text-slate-800 whitespace-pre-line leading-relaxed font-normal pt-1">
